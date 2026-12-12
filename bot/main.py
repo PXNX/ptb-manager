@@ -21,7 +21,7 @@ from podman import restart_container, stop_container, start_container, redeploy_
     stop_command, restart_command, get_podman_containers, containers_command
 from quadlet import reload_systemd_quadlets, update_quadlets_repo, get_quadlet_files, quadlets_command
 from setup import setup_and_start_project, newproject_command, handle_message
-from shell import run_command
+from shell import run_command, run_command_async
 from stats import stats_command
 from triggers import write_trigger
 from util import check_auth
@@ -231,7 +231,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await query.edit_message_text(f"📥 Fetching status for {service_name}... ⏳")
 
             cmd = f"systemctl --user status {service_name}"
-            status_output = run_command(cmd, timeout=30)
+            status_output = await run_command_async(cmd, timeout=30)
 
             # Escape special characters for Markdown
             safe_service_name = service_name.replace('_', '\\_').replace('*', '\\*').replace('[', '\\[').replace('`', '\\`')
@@ -572,11 +572,11 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 log.info(f"Self-redeploy path: {manager_path}")
 
                 # Get current commit hash for potential rollback
-                current_commit = run_command(f"cd {manager_path} && git rev-parse HEAD").strip()
+                current_commit = (await run_command_async(f"cd {manager_path} && git rev-parse HEAD")).strip()
                 log.info(f"Current commit for ptb-manager: {current_commit}")
 
                 sync_cmd = f"cd {manager_path} && gh repo sync"
-                sync_output = run_command(sync_cmd, timeout=60, env=gh_env(token))
+                sync_output = await run_command_async(sync_cmd, timeout=60, env=gh_env(token))
 
                 result_text = "✅ <b>Safe self-redeploy initiated for ptb-manager</b>\n\n"
                 if "fatal" in sync_output.lower() or "error" in sync_output.lower():
@@ -620,7 +620,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     subprocess.Popen(["sh", "-c", report_cmd], start_new_session=True)
                     
                     restart_cmd = "systemctl --user restart ptb-manager"
-                    run_command(restart_cmd, timeout=30)
+                    await run_command_async(restart_cmd, timeout=30)
                     result_text += "🔄 Service restart initiated. If it fails, you will receive the logs and a rollback will occur in 1 minute."
                 
                 await query.edit_message_text(result_text)
@@ -658,7 +658,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
             sync_cmd = " && ".join(sync_steps)
 
-            sync_output = run_command(sync_cmd, timeout=60, env=gh_env(token))
+            sync_output = await run_command_async(sync_cmd, timeout=60, env=gh_env(token))
 
             result_text = f"✅ <b>Redeploy completed for {service}</b>\n\n"
 
@@ -685,7 +685,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 result_text += f"🔄 Restart queued - the host-side watcher will restart {service} within a few seconds."
             else:
                 restart_cmd = f"systemctl --user restart {service}"
-                restart_output = run_command(restart_cmd, timeout=30)
+                restart_output = await run_command_async(restart_cmd, timeout=30)
 
                 if restart_output.strip():
                     result_text += f"🔄 Service restart:\n<code>{restart_output}</code>"

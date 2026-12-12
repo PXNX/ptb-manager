@@ -8,7 +8,7 @@ from telegram.ext import ContextTypes
 from ghauth import require_token
 from github_auth import gh_env
 from logs import log
-from shell import run_command
+from shell import run_command, run_command_async
 from util import check_auth
 from podman import get_podman_containers
 
@@ -170,7 +170,7 @@ async def handle_db_upload(query, container_name):
         # Example: Upload using GitHub CLI as a secret gist
         await query.edit_message_text(f"📤 Uploading {filename} to GitHub Gist... ⏳")
         cmd = f"gh gist create {temp_path} -d 'Database Backup {container_name} {datetime.now()}'"
-        gist_url = run_command(cmd, env=gh_env(token))
+        gist_url = await run_command_async(cmd, env=gh_env(token))
         
         # Cleanup
         if os.path.exists(temp_path):

@@ -1,3 +1,4 @@
+import asyncio
 import os
 import subprocess
 
@@ -52,3 +53,8 @@ def run_command(cmd, timeout=30, force_local=False, env=None):
     except Exception as e:
         log.error(f"Command execution error: {str(e)}")
         return f"Error: {str(e)}"
+
+
+async def run_command_async(cmd, timeout=30, force_local=False, env=None):
+    """run_command in a worker thread, for handlers that must not block the loop."""
+    return await asyncio.to_thread(run_command, cmd, timeout=timeout, force_local=force_local, env=env)
